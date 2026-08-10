@@ -17,7 +17,11 @@ export const register = createAsyncThunk('auth/register', async (userData, { rej
     const response = await authApi.register(userData)
     return response.data
   } catch (error) {
-    return rejectWithValue(error.response?.data?.message || 'Registration failed')
+    let errorMessage = error.response?.data?.message || 'Registration failed'
+    if (error.response?.data?.errors) {
+      errorMessage = error.response.data.errors.map(err => err.message).join(', ')
+    }
+    return rejectWithValue(errorMessage)
   }
 })
 

@@ -1,33 +1,67 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import toast from 'react-hot-toast';
 import DataTable from '../../components/admin/DataTable';
 import CategoryForm from '../../components/admin/CategoryForm';
-
-const mockCategories = [
-  { _id: '1', name: 'Electronics', description: 'Gadgets, devices, and accessories', productsCount: 145 },
-  { _id: '2', name: 'Furniture', description: 'Home and office furniture', productsCount: 89 },
-  { _id: '3', name: 'Clothing', description: 'Men and women apparel', productsCount: 320 },
-];
+import { 
+  fetchCategories, 
+  createCategory, 
+  updateCategory, 
+  deleteCategory, 
+  selectCategories, 
+  selectCategoryLoading 
+} from '../../features/categorySlice';
 
 const CategoryManagementPage = () => {
+  const dispatch = useDispatch();
+  const categories = useSelector(selectCategories) || [];
+  const loading = useSelector(selectCategoryLoading);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
 
+  useEffect(() => {
+    dispatch(fetchCategories());
+  }, [dispatch]);
+
   const columns = [
     { key: 'name', label: 'Category Name', render: (row) => <span className="font-semibold">{row.name}</span> },
-    { key: 'description', label: 'Description' },
-    { key: 'productsCount', label: 'Products' },
+    { key: 'description', label: 'Description', render: (row) => row.description || '-' },
+    { key: 'productsCount', label: 'Products', render: (row) => row.productsCount || 0 }, // May need to aggregate if backend doesn't return count
     { key: 'actions', label: 'Actions', render: (row) => (
       <div className="space-x-3">
         <button onClick={() => { setEditingCategory(row); setIsModalOpen(true); }} className="text-blue-600 dark:text-blue-400 hover:underline">Edit</button>
-        <button className="text-red-600 dark:text-red-400 hover:underline">Delete</button>
+        <button onClick={() => handleDelete(row._id)} className="text-red-600 dark:text-red-400 hover:underline">Delete</button>
       </div>
     )}
   ];
 
-  const handleSave = (data) => {
-    console.log('Saved category', data);
-    setIsModalOpen(false);
-    setEditingCategory(null);
+  const handleSave = async (data) => {
+    try {
+      if (editingCategory) {
+        await dispatch(updateCategory({ id: editingCategory._id, data })).unwrap();
+        toast.success('Category updated successfully!');
+      } else {
+        await dispatch(createCategory(data)).unwrap();
+        toast.success('Category created successfully!');
+      }
+      setIsModalOpen(false);
+      setEditingCategory(null);
+      dispatch(fetchCategories()); // Refresh list
+    } catch (error) {
+      toast.error(error || 'Failed to save category');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this category? This might orphan related products.')) {
+      try {
+        await dispatch(deleteCategory(id)).unwrap();
+        toast.success('Category deleted successfully');
+      } catch (error) {
+        toast.error(error || 'Failed to delete category');
+      }
+    }
   };
 
   return (
@@ -42,7 +76,11 @@ const CategoryManagementPage = () => {
         </button>
       </div>
 
-      <DataTable columns={columns} data={mockCategories} />
+      {loading && !categories.length ? (
+        <div className="text-center py-10 dark:text-white">Loading categories...</div>
+      ) : (
+        <DataTable columns={columns} data={categories} />
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

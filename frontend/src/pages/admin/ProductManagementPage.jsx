@@ -1,24 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import toast from 'react-hot-toast';
 import DataTable from '../../components/admin/DataTable';
 import ProductForm from '../../components/admin/ProductForm';
-
-const mockProducts = [
-  { _id: '1', name: 'Premium Wireless Headphones', category: 'Electronics', price: 299.99, stock: 45, status: 'Active' },
-  { _id: '2', name: 'Ergonomic Office Chair', category: 'Furniture', price: 199.50, stock: 12, status: 'Active' },
-  { _id: '3', name: 'Mechanical Keyboard', category: 'Electronics', price: 129.99, stock: 3, status: 'Low Stock' },
-  { _id: '4', name: 'Coffee Maker', category: 'Appliances', price: 89.99, stock: 0, status: 'Out of Stock' },
-];
-
-const categories = [{ _id: 'c1', name: 'Electronics' }, { _id: 'c2', name: 'Furniture' }, { _id: 'c3', name: 'Appliances' }];
+import { 
+  fetchProducts, 
+  createProduct, 
+  updateProduct, 
+  deleteProduct, 
+  selectProducts, 
+  selectProductsLoading 
+} from '../../features/productSlice';
+import { fetchCategories, selectCategories } from '../../features/categorySlice';
 
 const ProductManagementPage = () => {
+  const dispatch = useDispatch();
+  const products = useSelector(selectProducts);
+  const categories = useSelector(selectCategories);
+  const loading = useSelector(selectProductsLoading);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
 
+  useEffect(() => {
+    dispatch(fetchProducts({ limit: 100 })); // fetch a large number for admin table for now
+    dispatch(fetchCategories());
+  }, [dispatch]);
+
   const columns = [
     { key: 'name', label: 'Product Name', render: (row) => <div className="font-medium">{row.name}</div> },
-    { key: 'category', label: 'Category' },
+    { key: 'category', label: 'Category', render: (row) => row.category?.name || 'Uncategorized' },
     { key: 'price', label: 'Price', render: (row) => `$${row.price.toFixed(2)}` },
     { key: 'stock', label: 'Stock', render: (row) => (
       <span className={row.stock < 10 ? 'text-red-500 font-bold' : ''}>{row.stock}</span>
@@ -35,16 +47,48 @@ const ProductManagementPage = () => {
     { key: 'actions', label: 'Actions', render: (row) => (
       <div className="space-x-2">
         <button onClick={() => { setEditingProduct(row); setIsModalOpen(true); }} className="text-blue-600 hover:text-blue-800 dark:text-blue-400">Edit</button>
-        <button className="text-red-600 hover:text-red-800 dark:text-red-400">Delete</button>
+        <button onClick={() => handleDelete(row._id)} className="text-red-600 hover:text-red-800 dark:text-red-400">Delete</button>
       </div>
     )}
   ];
 
-  const handleSave = (data) => {
-    console.log('Saved product', data);
-    setIsModalOpen(false);
-    setEditingProduct(null);
+  const handleSave = async (data) => {
+    try {
+      if (editingProduct) {
+        await dispatch(updateProduct({ productId: editingProduct._id, productData: data })).unwrap();
+        toast.success('Product updated successfully!');
+      } else {
+        await dispatch(createProduct(data)).unwrap();
+        toast.success('Product created successfully!');
+      }
+      setIsModalOpen(false);
+      setEditingProduct(null);
+      dispatch(fetchProducts({ limit: 100 })); // refresh data
+    } catch (error) {
+      toast.error(error || 'Failed to save product');
+    }
   };
+
+  const handleDelete = async (id) => {
+    if (window.confirm('Are you sure you want to delete this product?')) {
+      try {
+        await dispatch(deleteProduct(id)).unwrap();
+        toast.success('Product deleted successfully');
+      } catch (error) {
+        toast.error(error || 'Failed to delete product');
+      }
+    }
+  };
+
+  const handleBulkDelete = () => {
+    if (window.confirm(`Are you sure you want to delete ${selectedIds.length} products?`)) {
+      // In a real app, you'd dispatch a bulkDelete thunk here.
+      // For now we loop through selectedIds (not ideal for many items but works as a stub)
+      selectedIds.forEach(id => dispatch(deleteProduct(id)));
+      toast.success('Selected products deleted');
+      setSelectedIds([]);
+    }
+  }
 
   return (
     <div className="p-6 dark:bg-gray-950 min-h-screen">
@@ -52,7 +96,7 @@ const ProductManagementPage = () => {
         <h1 className="text-2xl font-bold dark:text-white">Products</h1>
         <div className="space-x-2">
           {selectedIds.length > 0 && (
-            <button className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+            <button onClick={handleBulkDelete} className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
               Bulk Delete ({selectedIds.length})
             </button>
           )}
@@ -65,16 +109,20 @@ const ProductManagementPage = () => {
         </div>
       </div>
 
-      <DataTable 
-        columns={columns} 
-        data={mockProducts} 
-        selectable={true}
-        onSelectionChange={setSelectedIds}
-      />
+      {loading && !products.length ? (
+        <div className="text-center py-10 dark:text-white">Loading products...</div>
+      ) : (
+        <DataTable 
+          columns={columns} 
+          data={products} 
+          selectable={true}
+          onSelectionChange={setSelectedIds}
+        />
+      )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-xl w-full max-w-2xl p-6 shadow-2xl">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-xl w-full max-w-2xl p-6 shadow-2xl my-8">
             <h2 className="text-xl font-bold mb-4 dark:text-white">{editingProduct ? 'Edit Product' : 'Add New Product'}</h2>
             <ProductForm 
               initialData={editingProduct} 

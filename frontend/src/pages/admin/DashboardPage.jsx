@@ -1,32 +1,47 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { fetchDashboardStats, selectAdminStats, selectAdminLoading } from '../../features/adminSlice';
+
+const COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6'];
 
 const DashboardPage = () => {
-  const revenueData = [
-    { name: 'Jan', revenue: 4000 }, { name: 'Feb', revenue: 3000 }, { name: 'Mar', revenue: 5000 },
-    { name: 'Apr', revenue: 4500 }, { name: 'May', revenue: 6000 }, { name: 'Jun', revenue: 5500 },
-    { name: 'Jul', revenue: 7000 }, { name: 'Aug', revenue: 8000 }, { name: 'Sep', revenue: 7500 },
-    { name: 'Oct', revenue: 9000 }, { name: 'Nov', revenue: 8500 }, { name: 'Dec', revenue: 10000 },
-  ];
+  const dispatch = useDispatch();
+  const stats = useSelector(selectAdminStats);
+  const loading = useSelector(selectAdminLoading);
 
-  const orderStatusData = [
-    { name: 'Delivered', value: 400, color: '#10B981' },
-    { name: 'Processing', value: 300, color: '#3B82F6' },
-    { name: 'Pending', value: 300, color: '#F59E0B' },
-    { name: 'Cancelled', value: 200, color: '#EF4444' },
-  ];
+  useEffect(() => {
+    dispatch(fetchDashboardStats());
+  }, [dispatch]);
 
-  const recentOrders = [
-    { id: '#ORD-001', customer: 'John Doe', date: '2023-10-01', total: '$120.00', status: 'Delivered' },
-    { id: '#ORD-002', customer: 'Jane Smith', date: '2023-10-02', total: '$85.50', status: 'Processing' },
-    { id: '#ORD-003', customer: 'Bob Johnson', date: '2023-10-02', total: '$240.00', status: 'Pending' },
-  ];
+  if (loading || !stats) {
+    return <div className="p-6 text-center dark:text-white">Loading dashboard...</div>;
+  }
 
-  const lowStockProducts = [
-    { id: 1, name: 'Wireless Headphones', stock: 5 },
-    { id: 2, name: 'Bluetooth Speaker', stock: 2 },
-    { id: 3, name: 'Gaming Mouse', stock: 0 },
-  ];
+  const {
+    summary,
+    orderStatusDistribution,
+    recentOrders,
+    lowStockProducts,
+    topProducts,
+    monthlyRevenueChart
+  } = stats.data || stats;
+
+  // Format revenue data for the chart
+  const revenueData = (monthlyRevenueChart || []).map(item => {
+    const date = new Date(item._id.year, item._id.month - 1);
+    return {
+      name: date.toLocaleString('default', { month: 'short' }),
+      revenue: item.revenue
+    };
+  });
+
+  // Format order status data for the pie chart
+  const orderStatusData = (orderStatusDistribution || []).map((item, index) => ({
+    name: item._id,
+    value: item.count,
+    color: COLORS[index % COLORS.length]
+  }));
 
   return (
     <div className="p-6 space-y-6 dark:bg-gray-950 min-h-screen">
@@ -35,15 +50,15 @@ const DashboardPage = () => {
       {/* StatCards Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { title: 'Total Revenue', value: '$45,231.89', change: '+20.1% from last month', color: 'text-green-500' },
-          { title: 'Total Orders', value: '+2350', change: '+180.1% from last month', color: 'text-blue-500' },
-          { title: 'Total Customers', value: '12,234', change: '+19% from last month', color: 'text-indigo-500' },
-          { title: 'Total Products', value: '432', change: '+201 since last week', color: 'text-purple-500' },
+          { title: 'Total Revenue', value: `$${(summary.totalRevenue || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, change: `${summary.revenueGrowth >= 0 ? '+' : ''}${summary.revenueGrowth}% from last month`, color: summary.revenueGrowth >= 0 ? 'text-green-500' : 'text-red-500' },
+          { title: 'Total Orders', value: summary.totalOrders, change: `${summary.ordersGrowth >= 0 ? '+' : ''}${summary.ordersGrowth}% from last month`, color: summary.ordersGrowth >= 0 ? 'text-green-500' : 'text-red-500' },
+          { title: 'Total Customers', value: summary.totalCustomers, change: '', color: 'text-indigo-500' },
+          { title: 'Total Products', value: summary.totalProducts, change: '', color: 'text-purple-500' },
         ].map((stat, i) => (
           <div key={i} className="p-4 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800">
             <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400">{stat.title}</h3>
             <div className="mt-2 text-3xl font-bold dark:text-white">{stat.value}</div>
-            <p className={`mt-1 text-sm ${stat.color}`}>{stat.change}</p>
+            {stat.change && <p className={`mt-1 text-sm ${stat.color}`}>{stat.change}</p>}
           </div>
         ))}
       </div>
@@ -110,12 +125,12 @@ const DashboardPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {recentOrders.map((order, i) => (
+                {recentOrders?.map((order, i) => (
                   <tr key={i} className="border-b dark:border-gray-800 last:border-0">
-                    <td className="py-3">{order.id}</td>
-                    <td className="py-3">{order.customer}</td>
-                    <td className="py-3">{order.date}</td>
-                    <td className="py-3 font-medium">{order.total}</td>
+                    <td className="py-3">{order.orderNumber || order._id}</td>
+                    <td className="py-3">{order.user?.name || 'Unknown'}</td>
+                    <td className="py-3">{new Date(order.createdAt).toLocaleDateString()}</td>
+                    <td className="py-3 font-medium">${order.totalPrice?.toFixed(2)}</td>
                     <td className="py-3">
                       <span className={`px-2 py-1 text-xs rounded-full ${
                         order.status === 'Delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
@@ -134,17 +149,19 @@ const DashboardPage = () => {
       </div>
 
       {/* Low Stock Alert */}
-      <div className="bg-red-50 dark:bg-red-900/20 p-6 rounded-xl border border-red-100 dark:border-red-900/50">
-        <h3 className="text-lg font-semibold text-red-800 dark:text-red-400 mb-4">Low Stock Alerts</h3>
-        <ul className="space-y-2">
-          {lowStockProducts.map(product => (
-            <li key={product.id} className="flex justify-between items-center text-red-700 dark:text-red-300">
-              <span>{product.name}</span>
-              <span className="font-bold">{product.stock} left</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {lowStockProducts?.length > 0 && (
+        <div className="bg-red-50 dark:bg-red-900/20 p-6 rounded-xl border border-red-100 dark:border-red-900/50">
+          <h3 className="text-lg font-semibold text-red-800 dark:text-red-400 mb-4">Low Stock Alerts</h3>
+          <ul className="space-y-2">
+            {lowStockProducts.map(product => (
+              <li key={product._id} className="flex justify-between items-center text-red-700 dark:text-red-300">
+                <span>{product.name} (SKU: {product.sku})</span>
+                <span className="font-bold">{product.stock} left</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
     </div>
   );

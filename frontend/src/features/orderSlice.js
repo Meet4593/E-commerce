@@ -12,6 +12,24 @@ export const createOrder = createAsyncThunk('orders/createOrder', async (orderDa
   }
 })
 
+export const fetchAllOrders = createAsyncThunk('orders/fetchAllOrders', async (params, { rejectWithValue }) => {
+  try {
+    const response = await orderApi.getAllOrders(params)
+    return response.data
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to fetch all orders')
+  }
+})
+
+export const updateOrderStatus = createAsyncThunk('orders/updateOrderStatus', async ({ orderId, status }, { rejectWithValue }) => {
+  try {
+    const response = await orderApi.updateOrderStatus(orderId, status)
+    return response.data
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to update order status')
+  }
+})
+
 export const fetchMyOrders = createAsyncThunk('orders/fetchMyOrders', async (params, { rejectWithValue }) => {
   try {
     const response = await orderApi.getMyOrders(params)
@@ -85,10 +103,45 @@ const orderSlice = createSlice({
       .addCase(fetchMyOrders.pending, (state) => { state.loading = true })
       .addCase(fetchMyOrders.fulfilled, (state, action) => {
         state.loading = false
-        state.orders = action.payload.orders || action.payload
-        state.pagination = action.payload.pagination || state.pagination
+        state.orders = action.payload.data || action.payload.orders || action.payload
+        state.pagination = {
+          total: action.payload.total || 0,
+          totalPages: action.payload.totalPages || 0,
+          page: action.payload.currentPage || 1
+        }
       })
       .addCase(fetchMyOrders.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+
+    // Fetch All Orders (Admin)
+    builder
+      .addCase(fetchAllOrders.pending, (state) => { state.loading = true })
+      .addCase(fetchAllOrders.fulfilled, (state, action) => {
+        state.loading = false
+        state.orders = action.payload.data || action.payload.orders || action.payload
+        state.pagination = {
+          total: action.payload.total || 0,
+          totalPages: action.payload.totalPages || 0,
+          page: action.payload.currentPage || 1
+        }
+      })
+      .addCase(fetchAllOrders.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+
+    // Update Order Status (Admin)
+    builder
+      .addCase(updateOrderStatus.pending, (state) => { state.loading = true })
+      .addCase(updateOrderStatus.fulfilled, (state, action) => {
+        state.loading = false
+        const updated = action.payload.data || action.payload.order || action.payload
+        state.orders = state.orders.map(o => o._id === updated._id ? updated : o)
+        if (state.order?._id === updated._id) state.order = updated
+      })
+      .addCase(updateOrderStatus.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload
       })

@@ -57,6 +57,43 @@ export const searchProducts = createAsyncThunk('products/searchProducts', async 
   }
 })
 
+// ============ Admin Async Thunks ============
+export const createProduct = createAsyncThunk('products/createProduct', async (productData, { rejectWithValue }) => {
+  try {
+    const response = await productApi.createProduct(productData)
+    return response.data
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to create product')
+  }
+})
+
+export const updateProduct = createAsyncThunk('products/updateProduct', async ({ productId, productData }, { rejectWithValue }) => {
+  try {
+    const response = await productApi.updateProduct(productId, productData)
+    return response.data
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to update product')
+  }
+})
+
+export const deleteProduct = createAsyncThunk('products/deleteProduct', async (productId, { rejectWithValue }) => {
+  try {
+    await productApi.deleteProduct(productId)
+    return productId
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to delete product')
+  }
+})
+
+export const uploadProductImages = createAsyncThunk('products/uploadImages', async ({ productId, formData }, { rejectWithValue }) => {
+  try {
+    const response = await productApi.uploadProductImages(productId, formData)
+    return response.data
+  } catch (error) {
+    return rejectWithValue(error.response?.data?.message || 'Failed to upload images')
+  }
+})
+
 // ============ Initial State ============
 
 const initialState = {
@@ -173,6 +210,50 @@ const productSlice = createSlice({
         state.searchResults = action.payload.data || []
       })
       .addCase(searchProducts.rejected, (state) => { state.searchLoading = false })
+
+    // Admin Actions
+    builder
+      .addCase(createProduct.pending, (state) => { state.loading = true })
+      .addCase(createProduct.fulfilled, (state, action) => {
+        state.loading = false
+        const newProduct = action.payload.data || action.payload.product || action.payload
+        state.products = [newProduct, ...state.products]
+      })
+      .addCase(createProduct.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      .addCase(updateProduct.pending, (state) => { state.loading = true })
+      .addCase(updateProduct.fulfilled, (state, action) => {
+        state.loading = false
+        const updated = action.payload.data || action.payload.product || action.payload
+        state.products = state.products.map(p => p._id === updated._id ? updated : p)
+        if (state.product?._id === updated._id) state.product = updated
+      })
+      .addCase(updateProduct.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      .addCase(deleteProduct.pending, (state) => { state.loading = true })
+      .addCase(deleteProduct.fulfilled, (state, action) => {
+        state.loading = false
+        state.products = state.products.filter(p => p._id !== action.payload)
+      })
+      .addCase(deleteProduct.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      .addCase(uploadProductImages.pending, (state) => { state.loading = true })
+      .addCase(uploadProductImages.fulfilled, (state, action) => {
+        state.loading = false
+        const updated = action.payload.data || action.payload.product || action.payload
+        state.products = state.products.map(p => p._id === updated._id ? updated : p)
+        if (state.product?._id === updated._id) state.product = updated
+      })
+      .addCase(uploadProductImages.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
   },
 })
 

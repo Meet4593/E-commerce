@@ -116,8 +116,13 @@ const productSlice = createSlice({
       .addCase(fetchProducts.pending, (state) => { state.loading = true; state.error = null })
       .addCase(fetchProducts.fulfilled, (state, action) => {
         state.loading = false
-        state.products = action.payload.products || action.payload
-        state.pagination = action.payload.pagination || state.pagination
+        state.products = action.payload.data || []
+        state.pagination = {
+          page: action.payload.currentPage || 1,
+          totalPages: action.payload.totalPages || 0,
+          total: action.payload.total || 0,
+          limit: state.pagination.limit
+        }
       })
       .addCase(fetchProducts.rejected, (state, action) => {
         state.loading = false
@@ -129,7 +134,7 @@ const productSlice = createSlice({
       .addCase(fetchProduct.pending, (state) => { state.loading = true; state.error = null })
       .addCase(fetchProduct.fulfilled, (state, action) => {
         state.loading = false
-        state.product = action.payload.product || action.payload
+        state.product = action.payload.data || action.payload
       })
       .addCase(fetchProduct.rejected, (state, action) => {
         state.loading = false
@@ -141,7 +146,7 @@ const productSlice = createSlice({
       .addCase(fetchFeatured.pending, (state) => { state.featuredLoading = true })
       .addCase(fetchFeatured.fulfilled, (state, action) => {
         state.featuredLoading = false
-        state.featured = action.payload.products || action.payload
+        state.featured = action.payload.data || []
       })
       .addCase(fetchFeatured.rejected, (state) => { state.featuredLoading = false })
 
@@ -150,14 +155,14 @@ const productSlice = createSlice({
       .addCase(fetchTopSelling.pending, (state) => { state.loading = true })
       .addCase(fetchTopSelling.fulfilled, (state, action) => {
         state.loading = false
-        state.topSelling = action.payload.products || action.payload
+        state.topSelling = action.payload.data || []
       })
       .addCase(fetchTopSelling.rejected, (state) => { state.loading = false })
 
     // Fetch Related
     builder
       .addCase(fetchRelated.fulfilled, (state, action) => {
-        state.related = action.payload.products || action.payload
+        state.related = action.payload.data || []
       })
 
     // Search Products
@@ -165,7 +170,7 @@ const productSlice = createSlice({
       .addCase(searchProducts.pending, (state) => { state.searchLoading = true })
       .addCase(searchProducts.fulfilled, (state, action) => {
         state.searchLoading = false
-        state.searchResults = action.payload.products || action.payload
+        state.searchResults = action.payload.data || []
       })
       .addCase(searchProducts.rejected, (state) => { state.searchLoading = false })
   },

@@ -4,8 +4,8 @@ import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, LogIn, ArrowRight } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-// Assuming you have an auth slice
-// import { login } from '../../../store/slices/authSlice';
+import { login } from '../../features/authSlice';
+import toast from 'react-hot-toast';
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -14,9 +14,15 @@ const LoginPage = () => {
   const dispatch = useDispatch();
   const { loading, error } = useSelector((state) => state.auth || { loading: false, error: null });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     console.log('Login data:', data);
-    // dispatch(login(data)).unwrap().then(() => navigate('/'));
+    try {
+      await dispatch(login(data)).unwrap();
+      toast.success('Login successful!');
+      navigate('/');
+    } catch (err) {
+      toast.error(err || 'Failed to login');
+    }
   };
 
   return (

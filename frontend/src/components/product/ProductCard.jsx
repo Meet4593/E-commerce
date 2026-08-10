@@ -44,6 +44,10 @@ export default function ProductCard({ product, className = '' }) {
   const handleAddToCart = async (e) => {
     e.preventDefault()
     e.stopPropagation()
+    if (!isAuthenticated) {
+      toast.error('Please login to add to cart')
+      return
+    }
     if (outOfStock) return
     setAddingToCart(true)
     try {
@@ -92,6 +96,10 @@ export default function ProductCard({ product, className = '' }) {
             src={mainImage}
             alt={name}
             onLoad={() => setImageLoaded(true)}
+            onError={(e) => {
+              setImageLoaded(true);
+              e.target.src = `https://placehold.co/400x400/6366f1/white?text=${encodeURIComponent(name?.slice(0, 10) || 'Product')}`;
+            }}
             className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
           />
 

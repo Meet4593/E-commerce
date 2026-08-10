@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchFeatured, selectFeatured } from '../../features/productSlice';
+import ProductCard from '../../components/product/ProductCard';
 import { 
   ShoppingBag, 
   Smartphone, 
@@ -16,6 +19,14 @@ import {
 } from 'lucide-react';
 
 const HomePage = () => {
+  const dispatch = useDispatch();
+  const featuredProducts = useSelector(selectFeatured);
+  const loading = useSelector((state) => state.products.featuredLoading);
+
+  useEffect(() => {
+    dispatch(fetchFeatured());
+  }, [dispatch]);
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* 1. Hero Section */}
@@ -76,14 +87,14 @@ const HomePage = () => {
         
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[
-            { name: 'Phones', icon: Smartphone, color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' },
-            { name: 'Laptops', icon: Laptop, color: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400' },
-            { name: 'Audio', icon: Headphones, color: 'bg-pink-100 text-pink-600 dark:bg-pink-900/30 dark:text-pink-400' },
-            { name: 'Cameras', icon: Camera, color: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' },
-            { name: 'Watches', icon: Watch, color: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400' },
-            { name: 'Accessories', icon: ShoppingBag, color: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400' },
+            { name: 'Electronics', icon: Smartphone, color: 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' },
+            { name: 'Clothing', icon: ShoppingBag, color: 'bg-pink-100 text-pink-600 dark:bg-pink-900/30 dark:text-pink-400' },
+            { name: 'Books', icon: Laptop, color: 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400' },
+            { name: 'Home & Kitchen', icon: Camera, color: 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' },
+            { name: 'Sports', icon: Watch, color: 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400' },
+            { name: 'Beauty', icon: Headphones, color: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400' },
           ].map((cat, idx) => (
-            <Link key={idx} to={`/products?category=${cat.name.toLowerCase()}`} className="group flex flex-col items-center p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-md transition-all border border-gray-100 dark:border-gray-700">
+            <Link key={idx} to={`/products?category=${encodeURIComponent(cat.name)}`} className="group flex flex-col items-center p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-md transition-all border border-gray-100 dark:border-gray-700">
               <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${cat.color} group-hover:scale-110 transition-transform`}>
                 <cat.icon className="w-8 h-8" />
               </div>
@@ -106,34 +117,21 @@ const HomePage = () => {
         </div>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Mock Product Cards */}
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl transition-shadow overflow-hidden group border border-gray-100 dark:border-gray-700">
-              <div className="relative aspect-square bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                <img src={`https://picsum.photos/400/400?random=${item}`} alt="Product" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md">
-                  -20%
-                </div>
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl p-4 animate-pulse">
+                <div className="w-full aspect-square bg-gray-200 dark:bg-gray-700 rounded-xl mb-4"></div>
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
               </div>
-              <div className="p-5">
-                <div className="flex items-center mb-2">
-                  <Star className="w-4 h-4 text-yellow-400 fill-current" />
-                  <span className="text-sm text-gray-600 dark:text-gray-400 ml-1">4.8 (124)</span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-white text-lg mb-1 truncate">Premium Wireless Headphones</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">High-quality noise canceling headphones with 30-hour battery life.</p>
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-gray-400 line-through text-sm">$299.99</span>
-                    <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400">$239.99</span>
-                  </div>
-                  <button className="w-10 h-10 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-full flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-colors">
-                    <ShoppingBag className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+            ))
+          ) : featuredProducts?.length > 0 ? (
+            featuredProducts.slice(0, 4).map((product) => (
+              <ProductCard key={product._id} product={product} />
+            ))
+          ) : (
+            <p className="col-span-full text-center text-gray-500 py-8">No trending products found.</p>
+          )}
         </div>
       </section>
 

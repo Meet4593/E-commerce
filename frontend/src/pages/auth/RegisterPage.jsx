@@ -4,6 +4,8 @@ import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, User, UserPlus } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import { register as registerAction } from '../../features/authSlice';
+import toast from 'react-hot-toast';
 
 const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -26,9 +28,19 @@ const RegisterPage = () => {
     setPasswordStrength(strength);
   }, [password]);
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     console.log('Register data:', data);
-    // dispatch(registerUser(data)).unwrap().then(() => navigate('/login'));
+    try {
+      await dispatch(registerAction({ 
+        name: data.name, 
+        email: data.email, 
+        password: data.password 
+      })).unwrap();
+      toast.success('Registration successful!');
+      navigate('/');
+    } catch (err) {
+      toast.error(err || 'Failed to register');
+    }
   };
 
   const getStrengthColor = () => {

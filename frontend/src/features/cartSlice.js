@@ -110,9 +110,9 @@ const cartSlice = createSlice({
       .addCase(fetchCart.pending, (state) => { state.loading = true })
       .addCase(fetchCart.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload.items || []
+        state.items = action.payload.data?.items || []
         state.totals = action.payload.totals || initialState.totals
-        state.coupon = action.payload.coupon || null
+        state.coupon = action.payload.data?.couponCode || null
       })
       .addCase(fetchCart.rejected, (state, action) => {
         state.loading = false
@@ -124,7 +124,7 @@ const cartSlice = createSlice({
       .addCase(addToCart.pending, (state) => { state.loading = true })
       .addCase(addToCart.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload.items || state.items
+        state.items = action.payload.data?.items || state.items
         state.totals = action.payload.totals || state.totals
       })
       .addCase(addToCart.rejected, (state, action) => {
@@ -137,7 +137,7 @@ const cartSlice = createSlice({
       .addCase(updateQuantity.pending, (state) => { state.loading = true })
       .addCase(updateQuantity.fulfilled, (state, action) => {
         state.loading = false
-        state.items = action.payload.items || state.items
+        state.items = action.payload.data?.items || state.items
         state.totals = action.payload.totals || state.totals
       })
       .addCase(updateQuantity.rejected, (state, action) => {
@@ -150,8 +150,8 @@ const cartSlice = createSlice({
       .addCase(removeFromCart.pending, (state) => { state.loading = true })
       .addCase(removeFromCart.fulfilled, (state, action) => {
         state.loading = false
-        if (action.payload.items) {
-          state.items = action.payload.items
+        if (action.payload.data?.items) {
+          state.items = action.payload.data.items
           state.totals = action.payload.totals || state.totals
         } else {
           state.items = state.items.filter(item => item._id !== action.payload.itemId)
@@ -178,7 +178,8 @@ const cartSlice = createSlice({
       .addCase(applyCoupon.pending, (state) => { state.loading = true })
       .addCase(applyCoupon.fulfilled, (state, action) => {
         state.loading = false
-        state.coupon = action.payload.coupon
+        // applyCoupon just returns discount and totals
+        // The coupon code isn't explicitly returned so we might need to rely on the thunk arg if we wanted it
         state.totals = action.payload.totals || state.totals
       })
       .addCase(applyCoupon.rejected, (state, action) => {

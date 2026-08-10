@@ -612,8 +612,6 @@ const createProductsData = (categories, seller) => [
 // ─── Main Seed Function ────────────────────────────────────────────────────
 const seedDatabase = async () => {
   try {
-    await connectDB();
-
     // Clear existing data
     console.log('🗑️  Clearing existing data...');
     await Promise.all([
@@ -660,14 +658,27 @@ const seedDatabase = async () => {
     console.log('   Customer 2: jane@example.com / Customer@123');
     console.log('   Seller: seller@store.com / Seller@123');
 
-    await mongoose.connection.close();
-    process.exit(0);
+    // Do not close connection if called from another module
+    if (require.main === module) {
+      await mongoose.connection.close();
+      process.exit(0);
+    }
   } catch (error) {
     console.error('❌ Seeding failed:', error.message);
     console.error(error);
-    await mongoose.connection.close();
-    process.exit(1);
+    if (require.main === module) {
+      await mongoose.connection.close();
+      process.exit(1);
+    } else {
+      throw error;
+    }
   }
 };
 
-seedDatabase();
+if (require.main === module) {
+  connectDB().then(() => {
+    seedDatabase();
+  });
+}
+
+module.exports = { seedDatabase };

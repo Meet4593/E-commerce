@@ -3,29 +3,59 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, CreditCard, CheckCircle, ChevronRight, ShieldCheck } from 'lucide-react';
-// import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { useDispatch, useSelector } from 'react-redux';
+import { createOrder, selectOrderCreating } from '../../features/orderSlice';
+import { selectCartItems, selectCartTotals, clearCartState } from '../../features/cartSlice';
+import toast from 'react-hot-toast';
 
 const CheckoutPage = () => {
   const [step, setStep] = useState(1);
+  const [shippingAddress, setShippingAddress] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('cod'); // Default to COD for now
+
   const { register, handleSubmit, formState: { errors } } = useForm();
   const navigate = useNavigate();
-  // const stripe = useStripe();
-  // const elements = useElements();
+  const dispatch = useDispatch();
+  
+  const cartItems = useSelector(selectCartItems) || [];
+  const totals = useSelector(selectCartTotals) || {};
+  const creating = useSelector(selectOrderCreating);
 
   const handleNext = () => setStep(step + 1);
   const handlePrev = () => setStep(step - 1);
 
   const onSubmitAddress = (data) => {
-    console.log("Address:", data);
+    // Map form data to backend expected format
+    const address = {
+      fullName: `${data.firstName} ${data.lastName}`,
+      street: data.address,
+      city: data.city,
+      state: data.state,
+      zip: data.zip,
+      country: 'US', // Default or add field
+    };
+    setShippingAddress(address);
     handleNext();
   };
 
   const onSubmitOrder = async () => {
-    // Simulate payment
-    console.log("Processing payment...");
-    setTimeout(() => {
-      navigate('/order-confirmation');
-    }, 1500);
+    if (!shippingAddress) {
+      toast.error('Shipping address is missing');
+      return;
+    }
+
+    try {
+      await dispatch(createOrder({
+        shippingAddress,
+        paymentMethod,
+      })).unwrap();
+      
+      toast.success('Order placed successfully!');
+      dispatch(clearCartState());
+      navigate('/products'); // Or navigate to an order success page if you have one
+    } catch (err) {
+      toast.error(err || 'Failed to place order');
+    }
   };
 
   const steps = [
@@ -33,6 +63,15 @@ const CheckoutPage = () => {
     { id: 2, name: 'Payment', icon: CreditCard },
     { id: 3, name: 'Review', icon: CheckCircle },
   ];
+
+  if (cartItems.length === 0 && step === 1) {
+    return (
+      <div className="bg-gray-50 dark:bg-gray-900 min-h-screen pt-16 pb-24 text-center">
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Your cart is empty</h2>
+        <button onClick={() => navigate('/products')} className="mt-4 px-6 py-2 bg-indigo-600 text-white rounded-lg">Browse Products</button>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-gray-50 dark:bg-gray-900 min-h-screen pt-8 pb-24">
@@ -119,18 +158,13 @@ const CheckoutPage = () => {
                 >
                   <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Payment Method</h2>
                   
-                  <div className="mb-8 p-6 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl">
+                  <div className="mb-8 p-6 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl cursor-pointer" onClick={() => setPaymentMethod('cod')}>
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center">
-                        <input type="radio" checked readOnly className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500" />
-                        <label className="ml-3 block font-medium text-gray-900 dark:text-white">Credit Card</label>
+                        <input type="radio" checked={paymentMethod === 'cod'} readOnly className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500" />
+                        <label className="ml-3 block font-medium text-gray-900 dark:text-white">Cash on Delivery (COD)</label>
                       </div>
-                      <div className="flex gap-2 text-2xl">💳</div>
-                    </div>
-                    
-                    {/* Placeholder for Stripe CardElement */}
-                    <div className="bg-white dark:bg-gray-800 p-4 border border-gray-300 dark:border-gray-600 rounded-xl">
-                       <p className="text-gray-500 dark:text-gray-400 text-sm text-center italic">[Stripe CardElement Placeholder]</p>
+                      <div className="flex gap-2 text-2xl">💵</div>
                     </div>
                   </div>
 
@@ -159,11 +193,13 @@ const CheckoutPage = () => {
                         Shipping Address
                         <button onClick={() => setStep(1)} className="text-indigo-600 text-sm font-medium hover:underline">Edit</button>
                       </h3>
-                      <p className="text-gray-600 dark:text-gray-400 text-sm">
-                        John Doe<br/>
-                        123 Main St, Apt 4B<br/>
-                        New York, NY 10001
-                      </p>
+                      {shippingAddress && (
+                        <p className="text-gray-600 dark:text-gray-400 text-sm">
+                          {shippingAddress.fullName}<br/>
+                          {shippingAddress.street}<br/>
+                          {shippingAddress.city}, {shippingAddress.state} {shippingAddress.zip}
+                        </p>
+                      )}
                     </div>
                     
                     <div className="bg-gray-50 dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-700">
@@ -171,8 +207,8 @@ const CheckoutPage = () => {
                         Payment Method
                         <button onClick={() => setStep(2)} className="text-indigo-600 text-sm font-medium hover:underline">Edit</button>
                       </h3>
-                      <p className="text-gray-600 dark:text-gray-400 text-sm flex items-center">
-                        <CreditCard className="w-4 h-4 mr-2" /> Visa ending in 4242
+                      <p className="text-gray-600 dark:text-gray-400 text-sm flex items-center uppercase">
+                        <CreditCard className="w-4 h-4 mr-2" /> {paymentMethod}
                       </p>
                     </div>
                   </div>
@@ -181,8 +217,8 @@ const CheckoutPage = () => {
                     <button onClick={handlePrev} className="px-6 py-3 text-gray-600 dark:text-gray-400 font-medium hover:text-gray-900 dark:hover:text-white">
                       Back
                     </button>
-                    <button onClick={onSubmitOrder} className="px-8 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-md">
-                      Place Order
+                    <button onClick={onSubmitOrder} disabled={creating} className="px-8 py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-50">
+                      {creating ? 'Placing Order...' : 'Place Order'}
                     </button>
                   </div>
                 </motion.div>
@@ -196,35 +232,51 @@ const CheckoutPage = () => {
               <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 border-b border-gray-100 dark:border-gray-700 pb-4">Order Summary</h2>
               
               {/* Items Summary (compact) */}
-              <div className="space-y-4 mb-6">
-                 <div className="flex items-center gap-3">
-                   <img src="https://picsum.photos/seed/1/100/100" className="w-12 h-12 rounded bg-gray-100" alt="" />
-                   <div className="flex-1 text-sm">
-                     <p className="text-gray-900 dark:text-white font-medium line-clamp-1">Sony WH-1000XM5</p>
-                     <p className="text-gray-500">Qty: 1</p>
-                   </div>
-                   <div className="font-medium dark:text-white">$348.00</div>
-                 </div>
+              <div className="space-y-4 mb-6 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                 {cartItems.map(item => {
+                   const product = item.product || {};
+                   const price = item.discountPrice > 0 ? item.discountPrice : item.price;
+                   return (
+                     <div key={item._id} className="flex items-center gap-3">
+                       <img src={product.images?.[0]?.url || 'https://via.placeholder.com/100'} className="w-12 h-12 rounded bg-gray-100 object-cover" alt={product.name} />
+                       <div className="flex-1 text-sm">
+                         <p className="text-gray-900 dark:text-white font-medium line-clamp-1">{product.name}</p>
+                         <p className="text-gray-500">Qty: {item.quantity}</p>
+                       </div>
+                       <div className="font-medium dark:text-white">${(price * item.quantity).toFixed(2)}</div>
+                     </div>
+                   )
+                 })}
               </div>
               
               <div className="space-y-3 mb-6 text-sm text-gray-600 dark:text-gray-300 pt-4 border-t border-gray-100 dark:border-gray-700">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-medium text-gray-900 dark:text-white">$348.00</span>
+                  <span className="font-medium text-gray-900 dark:text-white">${(totals.subtotal || 0).toFixed(2)}</span>
                 </div>
+                {totals.discount > 0 && (
+                  <div className="flex justify-between text-green-500">
+                    <span>Discount</span>
+                    <span className="font-medium">-${totals.discount.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span className="text-green-500 font-medium">Free</span>
+                  {totals.shippingCost === 0 ? (
+                    <span className="text-green-500 font-medium">Free</span>
+                  ) : (
+                    <span className="font-medium text-gray-900 dark:text-white">${totals.shippingCost?.toFixed(2) || '0.00'}</span>
+                  )}
                 </div>
                 <div className="flex justify-between">
                   <span>Estimated Tax</span>
-                  <span className="font-medium text-gray-900 dark:text-white">$27.84</span>
+                  <span className="font-medium text-gray-900 dark:text-white">${(totals.tax || 0).toFixed(2)}</span>
                 </div>
                 
                 <div className="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700">
                   <div className="flex justify-between items-center">
                     <span className="text-base font-bold text-gray-900 dark:text-white">Total</span>
-                    <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">$375.84</span>
+                    <span className="text-xl font-black text-indigo-600 dark:text-indigo-400">${(totals.totalAmount || totals.total || 0).toFixed(2)}</span>
                   </div>
                 </div>
               </div>

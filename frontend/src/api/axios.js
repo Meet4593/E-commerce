@@ -48,7 +48,10 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Do not attempt to refresh token if the original request was login, register, or refresh-token itself
+    const isAuthRoute = ['/auth/login', '/auth/register', '/auth/refresh-token'].includes(originalRequest.url)
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject })

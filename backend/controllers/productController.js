@@ -7,8 +7,39 @@ const cloudinary = require('../config/cloudinary');
 
 // ─── Get All Products ──────────────────────────────────────────────────────
 exports.getAllProducts = async (req, res, next) => {
+  console.log('--- getAllProducts START ---');
+  console.log('Original req.query:', req.query);
+  
+  let categoryFilter = {};
+  if (req.query.category) {
+    const category = await Category.findOne({
+      $or: [
+        { name: { $regex: new RegExp(`^${req.query.category}$`, 'i') } },
+        { slug: req.query.category.toLowerCase() }
+      ]
+    });
+    
+    if (category) {
+      categoryFilter = { category: category._id };
+      req.query.category = category._id.toString(); // Update for APIFeatures
+      console.log('Found category:', category.name, 'ID:', category._id);
+    } else {
+      console.log('Category NOT found for query:', req.query.category);
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        total: 0,
+        totalPages: 0,
+        currentPage: 1,
+        data: [],
+      });
+    }
+  }
+
+  console.log('Final categoryFilter:', categoryFilter);
+
   // Build base query with active products only
-  const baseQuery = Product.find({ isActive: true });
+  const baseQuery = Product.find({ isActive: true, ...categoryFilter });
 
   const features = new APIFeatures(baseQuery, req.query)
     .filter()
@@ -19,8 +50,10 @@ exports.getAllProducts = async (req, res, next) => {
 
   const [products, totalCount] = await Promise.all([
     features.query.populate('category', 'name slug').populate('seller', 'name'),
-    Product.countDocuments({ isActive: true, ...(req.query.category && { category: req.query.category }) }),
+    Product.countDocuments({ isActive: true, ...categoryFilter }),
   ]);
+
+  console.log('Returning products count:', products.length);
 
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 12;

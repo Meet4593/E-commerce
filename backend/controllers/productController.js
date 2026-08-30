@@ -148,6 +148,11 @@ exports.deleteProduct = async (req, res, next) => {
     return next(new AppError('Product not found.', 404));
   }
 
+  // Sellers can only delete their own products
+  if (req.user.role === 'seller' && product.seller.toString() !== req.user._id.toString()) {
+    return next(new AppError('Not authorized to delete this product.', 403));
+  }
+
   // Delete all images from cloudinary
   if (product.images && product.images.length > 0) {
     const deletePromises = product.images.map((img) =>

@@ -25,7 +25,7 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const { isDark, toggleTheme } = useTheme()
-  const { user, isAuthenticated, isAdmin } = useAuth()
+  const { user, isAuthenticated, isAdmin, isSeller } = useAuth()
   const { itemCount } = useCart()
   const { count: wishlistCount } = useWishlist()
   const dispatch = useDispatch()
@@ -314,6 +314,11 @@ export default function Navbar() {
                             <ShoppingBag className="w-4 h-4" /> Admin Panel
                           </Link>
                         )}
+                        {isSeller && (
+                          <Link to="/seller" className="flex items-center gap-3 px-4 py-2.5 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors font-medium">
+                            <ShoppingBag className="w-4 h-4" /> Seller Panel
+                          </Link>
+                        )}
                         <div className="border-t border-slate-100 dark:border-dark-700 mt-1 pt-1">
                           <button
                             onClick={handleLogout}
@@ -405,6 +410,11 @@ export default function Navbar() {
                   {isAdmin && (
                     <Link to="/admin" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20">
                       <ShoppingBag className="w-4 h-4" /> Admin Panel
+                    </Link>
+                  )}
+                  {isSeller && (
+                    <Link to="/seller" className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
+                      <ShoppingBag className="w-4 h-4" /> Seller Panel
                     </Link>
                   )}
                   <button

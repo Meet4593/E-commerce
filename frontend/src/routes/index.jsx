@@ -1,12 +1,13 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useSelector } from 'react-redux'
-import { selectIsAuthenticated, selectIsAdmin } from '../features/authSlice'
+import { selectIsAuthenticated, selectIsAdmin, selectIsSeller } from '../features/authSlice'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 
 // Layout
 import MainLayout from '../components/layout/MainLayout'
 import AdminLayout from '../components/layout/AdminLayout'
+import SellerLayout from '../components/layout/SellerLayout'
 
 // Lazy load all pages
 const HomePage = lazy(() => import('../pages/customer/HomePage'))
@@ -34,6 +35,11 @@ const CategoryManagementPage = lazy(() => import('../pages/admin/CategoryManagem
 const OrderManagementPage = lazy(() => import('../pages/admin/OrderManagementPage'))
 const UserManagementPage = lazy(() => import('../pages/admin/UserManagementPage'))
 const AnalyticsPage = lazy(() => import('../pages/admin/AnalyticsPage'))
+
+// Seller pages
+const SellerDashboardPage = lazy(() => import('../pages/seller/SellerDashboardPage'))
+const SellerProductManagementPage = lazy(() => import('../pages/seller/SellerProductManagementPage'))
+const SellerOrderManagementPage = lazy(() => import('../pages/seller/SellerOrderManagementPage'))
 
 // Page loader
 const PageLoader = () => (
@@ -65,6 +71,22 @@ function AdminRoute({ children }) {
   }
 
   if (!isAdmin) {
+    return <Navigate to="/" replace />
+  }
+
+  return children
+}
+
+function SellerRoute({ children }) {
+  const isAuthenticated = useSelector(selectIsAuthenticated)
+  const isSeller = useSelector(selectIsSeller)
+  const location = useLocation()
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  if (!isSeller) {
     return <Navigate to="/" replace />
   }
 
@@ -136,6 +158,15 @@ function AppRoutes() {
           <Route path="orders" element={<OrderManagementPage />} />
           <Route path="users" element={<UserManagementPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+        </Route>
+
+        {/* ——— Seller Routes ——— */}
+        <Route path="/seller" element={
+          <SellerRoute><SellerLayout /></SellerRoute>
+        }>
+          <Route index element={<SellerDashboardPage />} />
+          <Route path="products" element={<SellerProductManagementPage />} />
+          <Route path="orders" element={<SellerOrderManagementPage />} />
         </Route>
 
         {/* ——— 404 ——— */}

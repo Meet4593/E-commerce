@@ -28,7 +28,7 @@ router.get('/:id/related', getRelatedProducts);
 // Protected routes (admin/seller)
 router.post('/', protect, authorize('admin', 'seller'), createProductValidation, createProduct);
 router.put('/:id', protect, authorize('admin', 'seller'), updateProductValidation, updateProduct);
-router.delete('/:id', protect, authorize('admin'), deleteProduct);
+router.delete('/:id', protect, authorize('admin', 'seller'), deleteProduct);
 router.post('/:id/images', protect, authorize('admin', 'seller'), uploadImages, uploadProductImages);
 router.delete('/:id/images', protect, authorize('admin', 'seller'), deleteProductImage);
 

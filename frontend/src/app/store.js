@@ -9,6 +9,7 @@ import orderReducer from '../features/orderSlice'
 import wishlistReducer from '../features/wishlistSlice'
 import adminReducer from '../features/adminSlice'
 import categoryReducer from '../features/categorySlice'
+import sellerReducer from '../features/sellerSlice'
 
 const authPersistConfig = {
   key: 'auth',
@@ -24,6 +25,7 @@ const rootReducer = combineReducers({
   wishlist: wishlistReducer,
   admin: adminReducer,
   categories: categoryReducer,
+  seller: sellerReducer,
 })
 
 export const store = configureStore({

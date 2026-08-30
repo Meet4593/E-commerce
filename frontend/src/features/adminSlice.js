@@ -6,7 +6,8 @@ import * as adminApi from '../api/adminApi'
 export const fetchDashboardStats = createAsyncThunk('admin/fetchDashboardStats', async (_, { rejectWithValue }) => {
   try {
     const response = await adminApi.getDashboardStats()
-    return response.data
+    // backend returns { success: true, data: { summary, recentOrders, ... } }
+    return response.data.data || response.data
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || 'Failed to fetch stats')
   }
@@ -15,6 +16,7 @@ export const fetchDashboardStats = createAsyncThunk('admin/fetchDashboardStats',
 export const fetchAllUsers = createAsyncThunk('admin/fetchAllUsers', async (params, { rejectWithValue }) => {
   try {
     const response = await adminApi.getAllUsers(params)
+    // backend returns { success, count, total, totalPages, currentPage, data: [...users] }
     return response.data
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || 'Failed to fetch users')
@@ -100,8 +102,13 @@ const adminSlice = createSlice({
       .addCase(fetchAllUsers.pending, (state) => { state.loading = true })
       .addCase(fetchAllUsers.fulfilled, (state, action) => {
         state.loading = false
-        state.users = action.payload.users || action.payload
-        state.usersPagination = action.payload.pagination || state.usersPagination
+        // backend: { success, data: [...users], total, totalPages, currentPage }
+        state.users = action.payload.data || []
+        state.usersPagination = {
+          page: action.payload.currentPage || 1,
+          total: action.payload.total || 0,
+          totalPages: action.payload.totalPages || 0,
+        }
       })
       .addCase(fetchAllUsers.rejected, (state, action) => {
         state.loading = false
@@ -111,7 +118,8 @@ const adminSlice = createSlice({
     // Update User Role
     builder
       .addCase(updateUserRole.fulfilled, (state, action) => {
-        const updated = action.payload.user || action.payload
+        // backend: { success, message, data: updatedUser }
+        const updated = action.payload.data || action.payload.user || action.payload
         state.users = state.users.map(u => u._id === updated._id ? updated : u)
       })
 
@@ -133,8 +141,12 @@ const adminSlice = createSlice({
     // Toggle User Active
     builder
       .addCase(toggleUserActive.fulfilled, (state, action) => {
-        const updated = action.payload.user || action.payload
-        state.users = state.users.map(u => u._id === updated._id ? updated : u)
+        // backend: { success, message, data: { isActive } }
+        // We need to refetch or update by toggling locally
+        const updatedData = action.payload.data || action.payload
+        if (updatedData._id) {
+          state.users = state.users.map(u => u._id === updatedData._id ? { ...u, ...updatedData } : u)
+        }
       })
   },
 })

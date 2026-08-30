@@ -19,13 +19,13 @@ const DashboardPage = () => {
   }
 
   const {
-    summary,
-    orderStatusDistribution,
-    recentOrders,
-    lowStockProducts,
-    topProducts,
-    monthlyRevenueChart
-  } = stats.data || stats;
+    summary = {},
+    orderStatusDistribution = [],
+    recentOrders = [],
+    lowStockProducts = [],
+    topProducts = [],
+    monthlyRevenueChart = []
+  } = stats || {};
 
   // Format revenue data for the chart
   const revenueData = (monthlyRevenueChart || []).map(item => {

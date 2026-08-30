@@ -23,7 +23,9 @@ const UserManagementPage = () => {
   const handleToggleActive = async (id, currentStatus) => {
     try {
       await dispatch(toggleUserActive(id)).unwrap();
-      toast.success(`User ${!currentStatus ? 'activated' : 'deactivated'} successfully`);
+      toast.success(`User ${currentStatus ? 'deactivated' : 'activated'} successfully`);
+      // Re-fetch to get updated data since backend only returns isActive
+      dispatch(fetchAllUsers({ limit: 100 }));
     } catch (error) {
       toast.error(error || 'Failed to toggle user status');
     }

@@ -1,6 +1,6 @@
 import api from './axios'
 
-export const getDashboardStats = () => api.get('/admin/stats')
+export const getDashboardStats = () => api.get('/admin/dashboard')
 export const getRevenueAnalytics = (params) => api.get('/admin/analytics/revenue', { params })
 export const getAllUsers = (params) => api.get('/admin/users', { params })
 export const updateUserRole = (userId, role) => api.put(`/admin/users/${userId}/role`, { role })

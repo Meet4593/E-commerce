@@ -109,8 +109,9 @@ const authSlice = createSlice({
       })
       .addCase(login.fulfilled, (state, action) => {
         state.loading = false
+        // backend sendTokenResponse returns { success, message, accessToken, user }
         state.user = action.payload.user
-        state.token = action.payload.token
+        state.token = action.payload.accessToken || action.payload.token
         state.isAuthenticated = true
         state.error = null
       })
@@ -128,8 +129,9 @@ const authSlice = createSlice({
       })
       .addCase(register.fulfilled, (state, action) => {
         state.loading = false
+        // backend sendTokenResponse returns { success, message, accessToken, user }
         state.user = action.payload.user
-        state.token = action.payload.token
+        state.token = action.payload.accessToken || action.payload.token
         state.isAuthenticated = true
       })
       .addCase(register.rejected, (state, action) => {
@@ -162,7 +164,8 @@ const authSlice = createSlice({
       })
       .addCase(checkAuth.fulfilled, (state, action) => {
         state.loading = false
-        state.user = action.payload.user || action.payload
+        // backend getMe returns { success: true, data: user }
+        state.user = action.payload.data || action.payload.user || action.payload
         state.isAuthenticated = true
       })
       .addCase(checkAuth.rejected, (state) => {
@@ -179,7 +182,8 @@ const authSlice = createSlice({
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.loading = false
-        state.user = action.payload.user || action.payload
+        // backend updateProfile returns { success, message, data: user }
+        state.user = action.payload.data || action.payload.user || action.payload
       })
       .addCase(updateProfile.rejected, (state, action) => {
         state.loading = false
